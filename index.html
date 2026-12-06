@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Frecon Inverter MQTT HMI</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js" type="text/javascript"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg-dark: #0f172a;
@@ -13,347 +13,58 @@
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
       --primary: #3b82f6;
-      --primary-hover: #2563eb;
       --success: #10b981;
       --danger: #ef4444;
-      --warning: #f59e0b;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      padding: 16px;
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* Header */
-    .header {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .header-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .title-group h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .badge-hmi {
-      background: rgba(59, 130, 246, 0.2);
-      color: #60a5fa;
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(59, 130, 246, 0.4);
-    }
-
-    .title-group p {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(15, 23, 42, 0.6);
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background-color: var(--danger);
-      box-shadow: 0 0 8px var(--danger);
-    }
-
-    .dot.connected {
-      background-color: var(--success);
-      box-shadow: 0 0 8px var(--success);
-    }
-
-    .btn-settings {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.8rem;
-    }
-
-    /* Card */
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .card-title {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* Form Inputs */
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .form-group label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    input, select {
-      width: 100%;
-      background: var(--bg-dark);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-
-    input:focus, select:focus {
-      border-color: var(--primary);
-    }
-
-    /* Buttons */
-    .btn {
-      padding: 12px 16px;
-      border: none;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
-      color: white;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: var(--primary);
-    }
-
-    .btn-danger {
-      background: var(--danger);
-    }
-
-    /* Start / Stop Control */
-    .run-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .btn-run {
-      padding: 18px;
-      font-size: 1.1rem;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      border: 2px solid transparent;
-    }
-
-    .btn-start {
-      background: rgba(16, 185, 129, 0.15);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.4);
-    }
-
-    .btn-start.active {
-      background: var(--success);
-      color: #064e3b;
-      box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
-    }
-
-    .btn-stop {
-      background: rgba(239, 68, 68, 0.15);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.4);
-    }
-
-    .btn-stop.active {
-      background: var(--danger);
-      color: white;
-      box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
-    }
-
-    /* Frequency Display & Input */
-    .freq-display {
-      background: var(--bg-dark);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      text-align: center;
-    }
-
-    .freq-value {
-      font-size: 2.8rem;
-      font-weight: 800;
-      color: #38bdf8;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-    }
-
-    .freq-unit {
-      font-size: 1rem;
-      color: var(--text-muted);
-      margin-left: 4px;
-    }
-
-    .input-action {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-    }
-
-    .input-action input {
-      font-size: 1.2rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    /* Slider */
-    input[type="range"] {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 10px;
-      background: var(--bg-dark);
-      border-radius: 5px;
-      padding: 0;
-      border: 1px solid var(--border);
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: var(--primary);
-      cursor: pointer;
-      box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
-    }
-
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    .btn-preset {
-      background: var(--bg-dark);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 8px 4px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-preset:active {
-      background: var(--primary);
-      border-color: var(--primary);
-    }
-
-    /* Log Box */
-    .log-box {
-      background: #090d16;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      height: 120px;
-      overflow-y: auto;
-      font-family: monospace;
-      font-size: 0.78rem;
-      color: #a5b4fc;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg-dark); color: var(--text-main); padding: 16px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+    .header, .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .title-group h1 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge-hmi { background: rgba(59, 130, 246, 0.2); color: #60a5fa; font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .title-group p { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .status-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.6); padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); }
+    .status-pill { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background-color: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .dot.connected { background-color: var(--success); box-shadow: 0 0 8px var(--success); }
+    .btn-settings { background: transparent; border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; }
+    .card-title { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.8rem; color: var(--text-muted); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input, select { width: 100%; background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main); padding: 10px 12px; border-radius: 10px; font-size: 0.95rem; outline: none; }
+    input:focus, select:focus { border-color: var(--primary); }
+    .btn { padding: 12px 16px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; color: white; transition: transform 0.1s; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); }
+    .btn-danger { background: var(--danger); }
+    .run-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn-run { padding: 18px; font-size: 1.1rem; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid transparent; }
+    .btn-start { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+    .btn-start.active { background: var(--success); color: #064e3b; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+    .btn-stop { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.4); }
+    .btn-stop.active { background: var(--danger); color: white; box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+    .freq-display { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+    .freq-value { font-size: 2.8rem; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; line-height: 1; }
+    .freq-unit { font-size: 1rem; color: var(--text-muted); margin-left: 4px; }
+    .input-action { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .input-action input { font-size: 1.2rem; font-weight: 700; text-align: center; }
+    input[type="range"] { -webkit-appearance: none; width: 100%; height: 10px; background: var(--bg-dark); border-radius: 5px; padding: 0; border: 1px solid var(--border); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); cursor: pointer; box-shadow: 0 0 10px rgba(59, 130, 246, 0.6); }
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .btn-preset { background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main); padding: 8px 4px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn-preset:active { background: var(--primary); border-color: var(--primary); }
+    .log-box { background: #090d16; border: 1px solid var(--border); border-radius: 10px; padding: 10px; height: 130px; overflow-y: auto; font-family: monospace; font-size: 0.78rem; color: #a5b4fc; display: flex; flex-direction: column; gap: 4px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <!-- Header -->
   <div class="header">
-    <div class="header-top">
-      <div class="title-group">
-        <h1>⚡ FRECON INVERTER <span class="badge-hmi">HMI WEB</span></h1>
-        <p>ระบบควบคุมความเร็วมอเตอร์ผ่าน MQTT</p>
-      </div>
+    <div class="title-group">
+      <h1>⚡ FRECON INVERTER <span class="badge-hmi">MQTT.js</span></h1>
+      <p>ระบบควบคุมความเร็วมอเตอร์ผ่าน WebSocket</p>
     </div>
     <div class="status-bar">
       <div class="status-pill">
@@ -364,44 +75,41 @@
     </div>
   </div>
 
-  <!-- Broker Settings Card -->
   <div id="settingsCard" class="card">
-    <div class="card-title">
-      <span>การเชื่อมต่อ MQTT (WebSocket)</span>
-    </div>
+    <div class="card-title"><span>การเชื่อมต่อ MQTT.js (WebSocket)</span></div>
 
     <div class="form-row">
       <div class="form-group">
         <label>Protocol</label>
         <select id="protocol">
-          <option value="wss">wss:// (SSL / GitHub)</option>
-          <option value="ws">ws:// (ปกติ / Local)</option>
+          <option value="wss">wss:// (SSL / HTTPS)</option>
+          <option value="ws">ws:// (ปกติ / HTTP)</option>
         </select>
       </div>
       <div class="form-group">
         <label>WebSocket Port</label>
-        <input type="number" id="port" value="8884" placeholder="เช่น 8884, 8084, 9001">
+        <input type="number" id="port" value="6062" placeholder="เช่น 6062, 8083, 8884">
       </div>
     </div>
 
     <div class="form-group">
       <label>Broker Host / Domain</label>
-      <input type="text" id="host" value="thaiplc.thddns.net" placeholder="เช่น broker.hivemq.com">
+      <input type="text" id="host" value="thaiplc.thddns.net" placeholder="thaiplc.thddns.net">
     </div>
 
     <div class="form-group">
-      <label>WS Path (ปล่อยว่างถ้าใช้ Mosquitto)</label>
-      <input type="text" id="wsPath" value="/mqtt" placeholder="/mqtt">
+      <label>WS Path (ปล่อยว่างหรือใส่ /mqtt)</label>
+      <input type="text" id="wsPath" value="" placeholder="ปล่อยว่าง หรือ /mqtt">
     </div>
 
     <div class="form-row">
       <div class="form-group">
-        <label>Username (ถ้ามี)</label>
-        <input type="text" id="username" placeholder="Username">
+        <label>Username</label>
+        <input type="text" id="username" value="@min">
       </div>
       <div class="form-group">
-        <label>Password (ถ้ามี)</label>
-        <input type="password" id="password" placeholder="Password">
+        <label>Password</label>
+        <input type="password" id="password" value="P@ssw0rd">
       </div>
     </div>
 
@@ -419,7 +127,6 @@
     <button id="btnConnect" class="btn btn-primary" onclick="toggleConnection()">เชื่อมต่อ Broker</button>
   </div>
 
-  <!-- Motor Control Card -->
   <div class="card">
     <div class="card-title">
       <span>สั่งงานมอเตอร์ (START / STOP)</span>
@@ -437,7 +144,6 @@
     </div>
   </div>
 
-  <!-- Frequency Control Card -->
   <div class="card">
     <div class="card-title">
       <span>ตั้งค่าความถี่ (FREQUENCY)</span>
@@ -448,18 +154,15 @@
       <span id="displayHz" class="freq-value">0.0</span><span class="freq-unit">Hz</span>
     </div>
 
-    <!-- Direct Number Input -->
     <div class="input-action">
       <input type="number" id="inputHz" step="0.1" min="0" max="60" placeholder="ป้อนค่า Hz (เช่น 48.5)">
       <button class="btn btn-primary" onclick="sendInputHz()">ส่งค่า Hz</button>
     </div>
 
-    <!-- Slider -->
     <div class="form-group" style="margin-top: 6px;">
       <input type="range" id="sliderHz" min="0" max="60" step="0.5" value="0" oninput="updateSliderPreview(this.value)" onchange="sendFrequency(this.value)">
     </div>
 
-    <!-- Quick Presets -->
     <div class="presets">
       <button class="btn-preset" onclick="sendFrequency(15)">15 Hz</button>
       <button class="btn-preset" onclick="sendFrequency(30)">30 Hz</button>
@@ -468,7 +171,6 @@
     </div>
   </div>
 
-  <!-- Logs -->
   <div class="card">
     <div class="card-title">
       <span>MQTT Activity Log</span>
@@ -482,20 +184,22 @@
   let client = null;
   let isConnected = false;
 
-  // โหลดค่าที่เคยบันทึกไว้
   window.onload = () => {
     const fields = ['protocol', 'port', 'host', 'wsPath', 'username', 'password', 'topicStart', 'topicHz'];
     fields.forEach(id => {
-      const saved = localStorage.getItem('frecon_' + id);
+      const saved = localStorage.getItem('frecon_mjs_' + id);
       if (saved !== null) document.getElementById(id).value = saved;
     });
-    addLog('พร้อมใช้งาน กรุณาตรวจสอบค่า Broker แล้วกดเชื่อมต่อ');
+    if (window.location.protocol === 'http:') {
+      document.getElementById('protocol').value = 'ws';
+    }
+    addLog('พร้อมใช้งาน (MQTT.js Engine)');
   };
 
   function saveSettings() {
     const fields = ['protocol', 'port', 'host', 'wsPath', 'username', 'password', 'topicStart', 'topicHz'];
     fields.forEach(id => {
-      localStorage.setItem('frecon_' + id, document.getElementById(id).value);
+      localStorage.setItem('frecon_mjs_' + id, document.getElementById(id).value);
     });
   }
 
@@ -541,8 +245,11 @@
   }
 
   function toggleConnection() {
-    if (isConnected && client) {
-      client.disconnect();
+    if (client) {
+      try { client.end(true); } catch (e) {}
+      client = null;
+    }
+    if (isConnected) {
       updateConnectionUI(false);
       addLog('ตัดการเชื่อมต่อแล้ว');
       return;
@@ -551,34 +258,53 @@
     saveSettings();
     const protocol = document.getElementById('protocol').value;
     const host = document.getElementById('host').value.trim();
-    const port = parseInt(document.getElementById('port').value.trim(), 10);
-    const path = document.getElementById('wsPath').value.trim();
+    const port = document.getElementById('port').value.trim();
+    let path = document.getElementById('wsPath').value.trim();
+    if (path && !path.startsWith('/')) path = '/' + path;
+
     const username = document.getElementById('username').value.trim();
     const password = document.getElementById('password').value;
-    const clientId = 'frecon_web_' + Math.random().toString(16).substr(2, 8);
 
     if (!host || !port) {
       alert('กรุณากรอก Host และ Port ให้ครบถ้วน');
       return;
     }
 
-    addLog(`กำลังเชื่อมต่อ ${protocol}://${host}:${port}${path} ...`);
+    if (window.location.protocol === 'https:' && protocol === 'ws') {
+      addLog('⚠️ คำเตือน: หน้าเว็บเปิดผ่าน HTTPS เบราว์เซอร์จะบล็อก ws:// (ต้องใช้ wss:// หรือรันไฟล์ในเครื่อง)');
+    }
+
+    const brokerUrl = `${protocol}://${host}:${port}${path}`;
+    addLog(`กำลังเชื่อมต่อ ${brokerUrl} ...`);
+
+    const options = {
+      clientId: 'frecon_mjs_' + Math.random().toString(16).substr(2, 8),
+      clean: true,
+      connectTimeout: 6000,
+      reconnectPeriod: 0,
+      protocolVersion: 4
+    };
+
+    if (username) {
+      options.username = username;
+      options.password = password;
+    }
 
     try {
-      client = new Paho.MQTT.Client(host, port, path, clientId);
+      client = mqtt.connect(brokerUrl, options);
 
-      client.onConnectionLost = (responseObject) => {
-        updateConnectionUI(false);
-        if (responseObject.errorCode !== 0) {
-          addLog('การเชื่อมต่อหลุด: ' + responseObject.errorMessage);
-        }
-      };
+      client.on('connect', () => {
+        updateConnectionUI(true);
+        addLog('✅ เชื่อมต่อ MQTT.js สำเร็จ!');
+        const tStart = document.getElementById('topicStart').value.trim();
+        const tHz = document.getElementById('topicHz').value.trim();
+        if (tStart) client.subscribe(tStart);
+        if (tHz) client.subscribe(tHz);
+      });
 
-      client.onMessageArrived = (message) => {
-        const topic = message.destinationName;
-        const payload = message.payloadString;
+      client.on('message', (topic, message) => {
+        const payload = message.toString();
         addLog(`รับค่า [${topic}]: ${payload}`);
-
         try {
           const data = JSON.parse(payload);
           if (data.Value !== undefined) {
@@ -591,33 +317,21 @@
             }
           }
         } catch (e) {}
-      };
+      });
 
-      const connectOptions = {
-        useSSL: protocol === 'wss',
-        timeout: 8,
-        onSuccess: () => {
-          updateConnectionUI(true);
-          addLog('เชื่อมต่อ MQTT สำเร็จ!');
-          const tStart = document.getElementById('topicStart').value.trim();
-          const tHz = document.getElementById('topicHz').value.trim();
-          if (tStart) client.subscribe(tStart);
-          if (tHz) client.subscribe(tHz);
-        },
-        onFailure: (err) => {
+      client.on('error', (err) => {
+        addLog('❌ Error: ' + (err.message || 'ไม่สามารถเปิด WebSocket ที่พอร์ตนี้ได้'));
+        updateConnectionUI(false);
+      });
+
+      client.on('close', () => {
+        if (isConnected) {
+          addLog('การเชื่อมต่อถูกปิด');
           updateConnectionUI(false);
-          addLog('เชื่อมต่อล้มเหลว: ' + err.errorMessage);
         }
-      };
-
-      if (username) {
-        connectOptions.userName = username;
-        connectOptions.password = password;
-      }
-
-      client.connect(connectOptions);
-    } catch (error) {
-      addLog('เกิดข้อผิดพลาด: ' + error.message);
+      });
+    } catch (e) {
+      addLog('❌ Exception: ' + e.message);
     }
   }
 
@@ -625,7 +339,6 @@
     const btnStart = document.getElementById('btnStart');
     const btnStop = document.getElementById('btnStop');
     const label = document.getElementById('motorStateLabel');
-
     if (state === 1) {
       btnStart.classList.add('active');
       btnStop.classList.remove('active');
@@ -646,10 +359,7 @@
     }
     const topic = document.getElementById('topicStart').value.trim();
     const payload = JSON.stringify({ Value: val });
-    const message = new Paho.MQTT.Message(payload);
-    message.destinationName = topic;
-    client.send(message);
-
+    client.publish(topic, payload);
     updateMotorUI(val);
     addLog(`ส่ง [${topic}]: ${payload}`);
   }
@@ -678,17 +388,11 @@
       alert('กรุณาเชื่อมต่อ MQTT Broker ก่อนส่งค่าความถี่');
       return;
     }
-
     const topic = document.getElementById('topicHz').value.trim();
     const payload = JSON.stringify({ Value: numVal });
-    const message = new Paho.MQTT.Message(payload);
-    message.destinationName = topic;
-    client.send(message);
-
+    client.publish(topic, payload);
     addLog(`ส่ง [${topic}]: ${payload}`);
   }
 </script>
-
 </body>
 </html>
-  
